@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather App</title>
+
+<link rel="stylesheet" href="./style.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+            color: #333;
+        }
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            position: relative;
+        }
+        h1 {
+            color: #007bff;
+            margin-bottom: 20px;
+        }
+        input[type="text"], input[type="password"] {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            margin-right: 10px;
+            width: 200px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #result {
+            margin-top: 20px;
+            text-align: left;
+        }
+        .weather-result-card {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+            margin-top: 25px;
+            text-align: center;
+        }
+        .weather-result-card h2 {
+            margin-top: 0;
+            font-size: 1.5em;
+            color: white;
+        }
+        .weather-icon {
+            font-size: 70px;
+            margin: 10px 0;
+        }
+        .weather-temp {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .weather-details {
+            display: flex;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        .auth-form input {
+            margin-right: 0;
+            width: 250px;
+        }
+        .toggle-link {
+            color: #007bff;
+            cursor: pointer;
+            font-size: 0.9em;
+            text-decoration: underline;
+        }
+        .autocomplete-wrapper {
+            position: relative;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        .autocomplete-wrapper input[type="text"] {
+            margin-right: 0;
+            width: 200px;
+        }
+        .autocomplete-items {
+            position: absolute;
+            border: 1px solid #ccc;
+            border-top: none;
+            z-index: 99;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: #fff;
+            border-radius: 0 0 5px 5px;
+            max-height: 150px;
+            overflow-y: auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .autocomplete-items div {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+            font-size: 14px;
+            color: #333;
+        }
+        .autocomplete-items div:last-child {
+            border-bottom: none;
+        }
+        .autocomplete-items div:hover {
+            background-color: #f0f2f5;
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border-left-color: #007bff;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- Authentication Container -->
+<div class="container" id="auth-container">
+    <div id="login-section">
+        <h1>Login</h1>
+        <div class="auth-form">
+            <input type="text" id="login-username" placeholder="Username" onkeypress="handleLoginKeyPress(event)">
+            <input type="password" id="login-password" placeholder="Password" onkeypress="handleLoginKeyPress(event)">
+            <button onclick="login()">Login</button>
+            <p id="login-error" class="error" style="display:none; margin-top: 10px;">Invalid credentials!</p>
+            <p class="toggle-link" onclick="toggleAuth()">Don't have an account? Sign up</p>
+        </div>
+    </div>
+
+    <div id="signup-section" style="display: none;">
+        <h1>Sign Up</h1>
+        <div class="auth-form">
+            <input type="text" id="signup-username" placeholder="Choose a Username">
+            <input type="password" id="signup-password" placeholder="Choose a Password">
+            <button onclick="signup()">Sign Up</button>
+            <p class="toggle-link" onclick="toggleAuth()">Already have an account? Login</p>
+        </div>
+    </div>
+</div>
+
+<!-- Weather App Container (Hidden by default) -->
+<div class="container" id="weather-container" style="display: none;">
+  <h1>🌦️ Weather App</h1>
+
+  <div class="autocomplete-wrapper">
+      <input type="text" id="city" placeholder="Enter city/Country name" onkeypress="handleSearchKeyPress(event)" oninput="handleCityInput(this.value)">
+      <div id="autocomplete-list" class="autocomplete-items"></div>
+  </div>
+  <button id="btn" onclick="getWeather()">Search</button>
+  <button onclick="logout()" style="background-color: #dc3545; margin-left: 10px;">Logout</button>
+
+  <div id="result"></div>
+</div>
+
+<script>
+    // Check if user is already logged in when the page loads
+    window.onload = function() {
+        if (localStorage.getItem('isLoggedIn') === 'true') {
+            document.getElementById('auth-container').style.display = 'none';
+            document.getElementById('weather-container').style.display = 'block';
+            
+            // Restore last searched city and fetch weather
+            const lastCity = localStorage.getItem('lastCity');
+            if (lastCity) {
+                document.getElementById('city').value = lastCity;
+                getWeather(); 
+            }
+        }
+    };
+
+    function handleLoginKeyPress(event) {
+        if (event.key === 'Enter') {
+            login();
+        }
+    }
+
+    function handleSearchKeyPress(event) {
+        if (event.key === 'Enter') {
+            getWeather();
+        }
+    }
+
+    let debounceTimer;
+    async function handleCityInput(val) {
+        const list = document.getElementById('autocomplete-list');
+        list.innerHTML = '';
+        if (!val) return;
+
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(async () => {
+            try {
+                const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${val}&count=5`);
+                const data = await res.json();
+                
+                list.innerHTML = '';
+                if (data.results) {
+                    data.results.forEach(item => {
+                        const div = document.createElement('div');
+                        const adminStr = item.admin1 ? `, ${item.admin1}` : '';
+                        const countryStr = item.country ? `, ${item.country}` : '';
+                        div.innerHTML = `<strong>${item.name}</strong>${adminStr}${countryStr}`;
+                        div.onclick = function() {
+                            document.getElementById('city').value = item.name;
+                            list.innerHTML = '';
+                            getWeather();
+                        };
+                        list.appendChild(div);
+                    });
+                }
+            } catch (err) {
+                console.error("Autocomplete error:", err);
+            }
+        }, 300);
+    }
+
+    // Close autocomplete when clicking outside
+    document.addEventListener('click', function (e) {
+        if (e.target.id !== 'city') {
+            const list = document.getElementById('autocomplete-list');
+            if (list) list.innerHTML = '';
+        }
+    });
+
+    function toggleAuth() {
+        const loginSection = document.getElementById('login-section');
+        const signupSection = document.getElementById('signup-section');
+        const isLoginHidden = loginSection.style.display === 'none';
+        
+        loginSection.style.display = isLoginHidden ? 'block' : 'none';
+        signupSection.style.display = isLoginHidden ? 'none' : 'block';
+    }
+
+    function login() {
+        const user = document.getElementById('login-username').value;
+        const pass = document.getElementById('login-password').value;
+        const errorMsg = document.getElementById('login-error');
+
+        // Check against the requested user details
+        if (user === 'Happy yadav' && pass === '12345') {
+            // Save login state to keep user logged in
+            localStorage.setItem('isLoggedIn', 'true');
+
+            document.getElementById('auth-container').style.display = 'none';
+            document.getElementById('weather-container').style.display = 'block';
+            errorMsg.style.display = 'none';
+            
+            // Restore last searched city and fetch weather
+            const lastCity = localStorage.getItem('lastCity');
+            if (lastCity) {
+                document.getElementById('city').value = lastCity;
+                getWeather(); 
+            }
+
+            // Clear input fields for next time
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+        } else {
+            errorMsg.style.display = 'block';
+        }
+    }
+
+    function signup() {
+        alert('Sign up successful! You can now log in.');
+        toggleAuth();
+    }
+
+    function logout() {
+        localStorage.removeItem('isLoggedIn');
+        document.getElementById('auth-container').style.display = 'block';
+        document.getElementById('weather-container').style.display = 'none';
+    }
+
+    function getWeatherIcon(code) {
+        if (code === 0) return '☀️'; // Clear sky
+        if (code >= 1 && code <= 3) return '⛅'; // Partly cloudy
+        if (code === 45 || code === 48) return '🌫️'; // Fog
+        if (code >= 51 && code <= 67) return '🌧️'; // Rain
+        if (code >= 71 && code <= 77) return '❄️'; // Snow
+        if (code >= 80 && code <= 82) return '🌦️'; // Rain showers
+        if (code >= 85 && code <= 86) return '🌨️'; // Snow showers
+        if (code >= 95 && code <= 99) return '⛈️'; // Thunderstorm
+        return '☁️'; // Default
+    }
+
+    async function getWeather() {
+        const city = document.getElementById('city').value;
+        const resultDiv = document.getElementById('result');
+        
+        if (!city) {
+            resultDiv.innerHTML = '<p class="error">Please enter a city name!</p>';
+            return;
+        }
+
+        // Save the searched city for future logins
+        localStorage.setItem('lastCity', city);
+
+        resultDiv.innerHTML = '<div style="text-align: center;"><div class="spinner"></div><p>Loading weather...</p></div>';
+
+        try {
+            // 1. Get coordinates for the city using a free Geocoding API
+            const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`);
+            const geoData = await geoRes.json();
+
+            if (!geoData.results || geoData.results.length === 0) {
+                resultDiv.innerHTML = '<p class="error">City not found!</p>';
+                return;
+            }
+
+            const location = geoData.results[0];
+            
+            // 2. Fetch the weather for those coordinates
+            const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current_weather=true`);
+            const weatherData = await weatherRes.json();
+            const weather = weatherData.current_weather;
+
+            // 3. Display the results
+            const icon = getWeatherIcon(weather.weathercode);
+            
+            let tempLabel = 'Moderate';
+            let cardBg = 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)'; // Default/Moderate (Cyan/Light Blue)
+
+            if (weather.temperature >= 30) {
+                tempLabel = 'High';
+                cardBg = 'linear-gradient(135deg, #ff0844 0%, #ffb199 100%)'; // Hot (Red/Orange)
+            } else if (weather.temperature <= 10) {
+                tempLabel = 'Low';
+                cardBg = 'linear-gradient(135deg, #00c6ff 0%, #0072ff 100%)'; // Cold (Deep Blue)
+            }
+
+            let windLabel = 'Moderate';
+            if (weather.windspeed >= 20) windLabel = 'High';
+            else if (weather.windspeed <= 5) windLabel = 'Low';
+
+            resultDiv.innerHTML = `
+                <div class="weather-result-card" style="background: ${cardBg};">
+                    <h2>${location.name}, ${location.country || ''}</h2>
+                    <div class="weather-icon">${icon}</div>
+                    <div class="weather-temp">
+                        ${weather.temperature}°C <span style="font-size: 18px; font-weight: normal; opacity: 0.9;">(${tempLabel})</span>
+                    </div>
+                    <div class="weather-details">
+                        <span>🌬️ Wind: ${weather.windspeed} km/h (${windLabel})</span>
+                    </div>
+                </div>
+            `;
+        } catch (error) {
+            resultDiv.innerHTML = '<p class="error">Failed to fetch weather data. Please try again.</p>';
+            console.error(error);
+        }
+    }
+</script>
+
+</body>
+</html>
